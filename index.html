@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendar Adventure Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 30px;
+            padding: 30px;
+            max-width: 900px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .score-board {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 15px;
+            color: white;
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+
+        .game-section {
+            margin-bottom: 30px;
+        }
+
+        .question-box {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            padding: 20px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            color: white;
+            font-size: 1.4em;
+            text-align: center;
+            font-weight: bold;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .day-header {
+            background: #667eea;
+            color: white;
+            padding: 10px;
+            text-align: center;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .day-cell {
+            background: #f0f0f0;
+            padding: 15px;
+            text-align: center;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.1em;
+            font-weight: bold;
+            border: 3px solid transparent;
+        }
+
+        .day-cell:hover {
+            background: #e0e0e0;
+            transform: scale(1.05);
+        }
+
+        .day-cell.correct {
+            background: #4caf50;
+            color: white;
+            animation: celebrate 0.5s ease;
+        }
+
+        .day-cell.wrong {
+            background: #f44336;
+            color: white;
+            animation: shake 0.5s ease;
+        }
+
+        .options-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .option-btn {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            border: none;
+            padding: 20px;
+            border-radius: 15px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #333;
+        }
+
+        .option-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .option-btn.correct {
+            background: #4caf50;
+            color: white;
+        }
+
+        .option-btn.wrong {
+            background: #f44336;
+            color: white;
+        }
+
+        .next-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 25px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            display: block;
+            margin: 20px auto;
+            transition: all 0.3s ease;
+        }
+
+        .next-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .feedback {
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            margin: 15px 0;
+            min-height: 40px;
+        }
+
+        .feedback.correct {
+            color: #4caf50;
+        }
+
+        .feedback.wrong {
+            color: #f44336;
+        }
+
+        @keyframes celebrate {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2) rotate(5deg); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .stars {
+            text-align: center;
+            font-size: 3em;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>📅 Calendar Adventure! 🎉</h1>
+        <div class="score-board">
+            Score: <span id="score">0</span> | Question: <span id="questionNum">1</span>/10
+        </div>
+
+        <div class="game-section">
+            <div class="question-box" id="question"></div>
+            <div class="feedback" id="feedback"></div>
+            <div id="gameArea"></div>
+            <button class="next-btn" id="nextBtn" style="display: none;">Next Question ➡️</button>
+        </div>
+    </div>
+
+    <script>
+        const months = ['January', 'February', 'March', 'April', 'May', 'June', 
+                       'July', 'August', 'September', 'October', 'November', 'December'];
+        const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const shortDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+        let score = 0;
+        let currentQuestion = 1;
+        let answered = false;
+
+        const questionTypes = [
+            {
+                type: 'monthOrder',
+                generate: () => {
+                    const monthIndex = Math.floor(Math.random() * 12);
+                    const nextMonth = (monthIndex + 1) % 12;
+                    return {
+                        question: `What month comes after ${months[monthIndex]}?`,
+                        correctAnswer: months[nextMonth],
+                        options: shuffleArray([months[nextMonth], 
+                                              months[(monthIndex + 2) % 12],
+                                              months[(monthIndex + 11) % 12],
+                                              months[(monthIndex + 3) % 12]])
+                    };
+                }
+            },
+            {
+                type: 'daysInMonth',
+                generate: () => {
+                    const monthIndex = Math.floor(Math.random() * 12);
+                    const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+                    const correctDays = daysInMonth[monthIndex];
+                    return {
+                        question: `How many days are in ${months[monthIndex]}?`,
+                        correctAnswer: correctDays.toString(),
+                        options: shuffleArray([correctDays.toString(), '30', '31', '28'])
+                                .filter((v, i, a) => a.indexOf(v) === i)
+                                .slice(0, 4)
+                    };
+                }
+            },
+            {
+                type: 'dayOfWeek',
+                generate: () => {
+                    const dayIndex = Math.floor(Math.random() * 7);
+                    const nextDay = (dayIndex + 1) % 7;
+                    return {
+                        question: `What day comes after ${daysOfWeek[dayIndex]}?`,
+                        correctAnswer: daysOfWeek[nextDay],
+                        options: shuffleArray([daysOfWeek[nextDay],
+                                              daysOfWeek[(dayIndex + 2) % 7],
+                                              daysOfWeek[(dayIndex + 6) % 7],
+                                              daysOfWeek[(dayIndex + 3) % 7]])
+                    };
+                }
+            },
+            {
+                type: 'monthNumber',
+                generate: () => {
+                    const monthIndex = Math.floor(Math.random() * 12);
+                    return {
+                        question: `${months[monthIndex]} is the _____ month of the year`,
+                        correctAnswer: (monthIndex + 1).toString(),
+                        options: shuffleArray([(monthIndex + 1).toString(),
+                                              Math.min(12, monthIndex + 2).toString(),
+                                              Math.max(1, monthIndex).toString(),
+                                              Math.min(12, monthIndex + 3).toString()])
+                                .filter((v, i, a) => a.indexOf(v) === i)
+                    };
+                }
+            },
+            {
+                type: 'weekendDay',
+                generate: () => {
+                    const isWeekend = Math.random() > 0.5;
+                    const day = isWeekend ? (Math.random() > 0.5 ? 'Saturday' : 'Sunday') : 
+                                           daysOfWeek[Math.floor(Math.random() * 5) + 1];
+                    return {
+                        question: `Is ${day} a weekend day or a weekday?`,
+                        correctAnswer: (day === 'Saturday' || day === 'Sunday') ? 'Weekend' : 'Weekday',
+                        options: ['Weekend', 'Weekday']
+                    };
+                }
+            }
+        ];
+
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        function loadQuestion() {
+            answered = false;
+            document.getElementById('feedback').textContent = '';
+            document.getElementById('nextBtn').style.display = 'none';
+            document.getElementById('questionNum').textContent = currentQuestion;
+
+            const questionType = questionTypes[Math.floor(Math.random() * questionTypes.length)];
+            const questionData = questionType.generate();
+
+            document.getElementById('question').textContent = questionData.question;
+
+            const gameArea = document.getElementById('gameArea');
+            gameArea.innerHTML = '';
+
+            const optionsContainer = document.createElement('div');
+            optionsContainer.className = 'options-container';
+
+            questionData.options.forEach(option => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = option;
+                btn.onclick = () => checkAnswer(option, questionData.correctAnswer, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            gameArea.appendChild(optionsContainer);
+        }
+
+        function checkAnswer(selected, correct, button) {
+            if (answered) return;
+            answered = true;
+
+            const feedback = document.getElementById('feedback');
+            const allButtons = document.querySelectorAll('.option-btn');
+
+            if (selected === correct) {
+                score += 10;
+                document.getElementById('score').textContent = score;
+                button.classList.add('correct');
+                feedback.textContent = '🎉 Correct! Great job!';
+                feedback.className = 'feedback correct';
+            } else {
+                button.classList.add('wrong');
+                feedback.textContent = `❌ Not quite! The answer is ${correct}`;
+                feedback.className = 'feedback wrong';
+                
+                allButtons.forEach(btn => {
+                    if (btn.textContent === correct) {
+                        btn.classList.add('correct');
+                    }
+                });
+            }
+
+            allButtons.forEach(btn => btn.disabled = true);
+            document.getElementById('nextBtn').style.display = 'block';
+        }
+
+        document.getElementById('nextBtn').onclick = () => {
+            currentQuestion++;
+            if (currentQuestion > 10) {
+                showFinalScore();
+            } else {
+                loadQuestion();
+            }
+        };
+
+        function showFinalScore() {
+            const gameArea = document.getElementById('gameArea');
+            const questionBox = document.getElementById('question');
+            const feedback = document.getElementById('feedback');
+            
+            questionBox.textContent = '🎊 Game Complete! 🎊';
+            feedback.textContent = '';
+            
+            let stars = '';
+            if (score >= 80) stars = '⭐⭐⭐';
+            else if (score >= 60) stars = '⭐⭐';
+            else if (score >= 40) stars = '⭐';
+
+            gameArea.innerHTML = `
+                <div class="stars">${stars}</div>
+                <div style="text-align: center; font-size: 2em; margin: 20px 0; font-weight: bold; color: #667eea;">
+                    Final Score: ${score}/100
+                </div>
+                <div style="text-align: center; font-size: 1.3em; margin: 20px 0; color: #666;">
+                    ${score >= 80 ? 'Amazing! You\'re a calendar expert! 🏆' :
+                      score >= 60 ? 'Great job! Keep practicing! 🎯' :
+                      'Good try! Play again to improve! 💪'}
+                </div>
+                <button class="next-btn" onclick="location.reload()">Play Again 🔄</button>
+            `;
+            document.getElementById('nextBtn').style.display = 'none';
+        }
+
+        loadQuestion();
+    </script>
+</body>
+</html>
